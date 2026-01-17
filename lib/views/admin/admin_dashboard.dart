@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:online_thesis_management_system_microservices_flutter/api/auth_service.dart';
 import 'package:online_thesis_management_system_microservices_flutter/api/monitoring_service.dart';
@@ -30,8 +29,7 @@ class AdminDashboard extends StatefulWidget {
 
 class _AdminDashboardState extends State<AdminDashboard> {
   late Future<_DashboardData> _dashboardDataFuture;
-  final MonitoringService _monitoringService =
-      MonitoringService(); // Initialized without baseUrl
+  final MonitoringService _monitoringService = MonitoringService();
   final AuthService _authService = AuthService();
   final SubmissionService _submissionService = SubmissionService();
 
@@ -56,7 +54,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     final user = UserModel.fromJson(results[0] as Map<String, dynamic>);
     final stats = results[1] as GlobalStatsResult;
     final submissions = results[2] as List<Submission>;
-    
+
     return _DashboardData(user: user, stats: stats, submissions: submissions);
   }
 
@@ -99,7 +97,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return Center(child: CircularProgressIndicator());
           } else if (snapshot.hasError) {
-            return Center(child: Text("Error loading data: ${snapshot.error}"));
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text("Error loading data: ${snapshot.error}"),
+                  SizedBox(height: 10),
+                  ElevatedButton(
+                    onPressed: _refreshData,
+                    child: Text("Try Again"),
+                  )
+                ],
+              ),
+            );
           } else if (snapshot.hasData) {
             final data = snapshot.data!;
             return RefreshIndicator(
@@ -109,27 +119,36 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Profile Card
                     AdminProfileCard(
-                      name: data.user.fullName, // Use fullName
+                      name: data.user.fullName,
                       role: data.user.role,
                     ),
                     SizedBox(height: 16),
+
+                    // Global Stats
                     GlobalStatsGrid(stats: data.stats),
                     SizedBox(height: 16),
-                    GridView.count(
-                      shrinkWrap: true,
-                      physics: NeverScrollableScrollPhysics(),
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 16,
-                      mainAxisSpacing: 16,
+
+                    // Quick Actions Grid
+                    Wrap(
+                      spacing: 16,
+                      runSpacing: 16,
                       children: [
-                        UserManagementCard(),
-                        ReportsAnalyticsCard(),
+                        SizedBox(
+                          width: MediaQuery.of(context).size.width / 2 - 24,
+                          child: UserManagementCard(),
+                        ),
+                        SizedBox(
+                          width: MediaQuery.of(context).size.width / 2 - 24,
+                          child: ReportsAnalyticsCard(submissions: data.submissions),
+                        ),
                       ],
                     ),
+                    
                     SizedBox(height: 16),
-                    SystemStatusCard(),
-                    SizedBox(height: 16),
+
+                    // All Submissions
                     AllSubmissionsList(submissions: data.submissions),
                   ],
                 ),

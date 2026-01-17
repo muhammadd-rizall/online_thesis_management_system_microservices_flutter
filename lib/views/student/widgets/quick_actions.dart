@@ -18,8 +18,8 @@ class QuickActions extends StatelessWidget {
       shrinkWrap: true,
       physics: NeverScrollableScrollPhysics(),
       crossAxisCount: 2,
-      crossAxisSpacing: 16,
-      mainAxisSpacing: 16,
+      crossAxisSpacing: 24, // Increased spacing
+      mainAxisSpacing: 24, // Increased spacing
       children: [
         _buildActionCard(
           context,
@@ -55,7 +55,7 @@ class QuickActions extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(icon, size: 40, color: Theme.of(context).primaryColor),
-            SizedBox(height: 10),
+            SizedBox(height: 12), // Increased spacing
             Text(label, textAlign: TextAlign.center),
           ],
         ),

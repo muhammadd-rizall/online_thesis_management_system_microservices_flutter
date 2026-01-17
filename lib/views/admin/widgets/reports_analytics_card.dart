@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:online_thesis_management_system_microservices_flutter/views/admin/reports_analytics_screen.dart'; // To be created
+import 'package:online_thesis_management_system_microservices_flutter/models/submission_model.dart';
+import 'package:online_thesis_management_system_microservices_flutter/views/admin/reports_analytics_screen.dart';
 
 class ReportsAnalyticsCard extends StatelessWidget {
-  const ReportsAnalyticsCard({Key? key}) : super(key: key);
+  final List<Submission> submissions;
+
+  const ReportsAnalyticsCard({Key? key, required this.submissions}) : super(key: key);
 
   @override
   Widget build(BuildContext context) {
@@ -14,7 +17,7 @@ class ReportsAnalyticsCard extends StatelessWidget {
       child: InkWell(
         onTap: () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => ReportsAnalyticsScreen()),
+            MaterialPageRoute(builder: (context) => ReportsAnalyticsScreen(submissions: submissions)),
           );
         },
         child: Padding(

@@ -31,17 +31,37 @@ class _MonitoringScreenState extends State<MonitoringScreen> {
             return Center(child: Text('Error: ${snapshot.error}'));
           } else if (snapshot.hasData) {
             final stats = snapshot.data!;
-            return Padding(
+            final statItems = [
+              {'title': 'Total Submissions', 'value': stats.totalSubmissions, 'icon': Icons.assignment},
+              {'title': 'Graduated Submissions', 'value': stats.graduatedSubmissions, 'icon': Icons.school},
+              {'title': 'Average Completion Time', 'value': stats.averageCompletionTime, 'icon': Icons.timer},
+              {'title': 'Average Progress (%)', 'value': stats.averageProgressPercentage.toStringAsFixed(2) + '%', 'icon': Icons.trending_up},
+            ];
+
+            return ListView.separated(
               padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Total Submissions: ${stats.totalSubmissions}'),
-                  Text('Graduated Submissions: ${stats.graduatedSubmissions}'),
-                  Text('Average Completion Time: ${stats.averageCompletionTime}'),
-                  Text('Average Progress Percentage: ${stats.averageProgressPercentage.toStringAsFixed(2)}%'),
-                ],
-              ),
+              itemCount: statItems.length,
+              separatorBuilder: (context, index) => SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                final item = statItems[index];
+                return Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: ListTile(
+                    leading: Icon(item['icon'] as IconData, color: Theme.of(context).primaryColor, size: 32),
+                    title: Text(
+                      item['title'] as String,
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    trailing: Text(
+                      item['value'].toString(),
+                      style: TextStyle(fontSize: 16, color: Colors.black87),
+                    ),
+                  ),
+                );
+              },
             );
           } else {
             return Center(child: Text('No data available.'));

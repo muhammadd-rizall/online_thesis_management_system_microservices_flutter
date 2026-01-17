@@ -1,9 +1,13 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:online_thesis_management_system_microservices_flutter/api/auth_service.dart';
+import 'package:online_thesis_management_system_microservices_flutter/models/submission_model.dart';
 import 'package:online_thesis_management_system_microservices_flutter/utils/token_storage.dart';
 
 class ReportsAnalyticsScreen extends StatefulWidget {
-  const ReportsAnalyticsScreen({Key? key}) : super(key: key);
+  final List<Submission> submissions;
+
+  const ReportsAnalyticsScreen({Key? key, required this.submissions}) : super(key: key);
 
   @override
   _ReportsAnalyticsScreenState createState() => _ReportsAnalyticsScreenState();
@@ -12,12 +16,14 @@ class ReportsAnalyticsScreen extends StatefulWidget {
 class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
   final AuthService _authService = AuthService();
   late Future<List<Map<String, dynamic>>> _topPerformingLecturersFuture;
+  late Map<String, int> _submissionStatusDistribution;
 
   @override
   void initState() {
     super.initState();
     _topPerformingLecturersFuture = Future.value([]); // Initialize with empty future
     _fetchReportsData();
+    _submissionStatusDistribution = _calculateStatusDistribution();
   }
 
   Future<void> _fetchReportsData() async {
@@ -38,6 +44,14 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
     }
   }
 
+  Map<String, int> _calculateStatusDistribution() {
+    final Map<String, int> distribution = {};
+    for (var submission in widget.submissions) {
+      distribution[submission.status] = (distribution[submission.status] ?? 0) + 1;
+    }
+    return distribution;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -54,9 +68,26 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildReportCard(
+                title: "Distribusi Status Pengajuan",
+                child: _buildStatusDistributionChart(),
+              ),
+              SizedBox(height: 16),
+              _buildReportCard(
                 title: "Dosen Pembimbing Berkinerja Terbaik",
-                future: _topPerformingLecturersFuture,
-                builder: (context, data) => _buildTopLecturersList(data),
+                child: FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _topPerformingLecturersFuture,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
+                      return Center(child: CircularProgressIndicator());
+                    } else if (snapshot.hasError) {
+                      return Text("Error: ${snapshot.error}");
+                    } else if (snapshot.hasData) {
+                      return _buildTopLecturersList(snapshot.data!);
+                    } else {
+                      return Text("No data available.");
+                    }
+                  },
+                ),
               ),
               SizedBox(height: 24),
               ElevatedButton.icon(
@@ -79,10 +110,9 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
     );
   }
 
-  Widget _buildReportCard<T>({
+  Widget _buildReportCard({
     required String title,
-    required Future<T> future,
-    required Widget Function(BuildContext, T) builder,
+    required Widget child,
   }) {
     return Card(
       elevation: 4.0,
@@ -99,21 +129,33 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             SizedBox(height: 10),
-            FutureBuilder<T>(
-              future: future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return Center(child: CircularProgressIndicator());
-                } else if (snapshot.hasError) {
-                  return Text("Error: ${snapshot.error}");
-                } else if (snapshot.hasData) {
-                  return builder(context, snapshot.data!);
-                } else {
-                  return Text("No data available.");
-                }
-              },
-            ),
+            child,
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusDistributionChart() {
+    final List<PieChartSectionData> sections = [];
+    _submissionStatusDistribution.forEach((status, count) {
+      sections.add(
+        PieChartSectionData(
+          value: count.toDouble(),
+          title: '$status\n($count)',
+          radius: 80,
+          titleStyle: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white),
+        ),
+      );
+    });
+
+    return SizedBox(
+      height: 200,
+      child: PieChart(
+        PieChartData(
+          sections: sections,
+          sectionsSpace: 2,
+          centerSpaceRadius: 40,
         ),
       ),
     );
@@ -126,7 +168,7 @@ class _ReportsAnalyticsScreenState extends State<ReportsAnalyticsScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: data.map((lecturerData) {
-        final lecturerName = lecturerData['lecturer']['full_name'] ?? 'Unknown'; // Use fullName
+        final lecturerName = lecturerData['lecturer']['full_name'] ?? 'Unknown';
         final performance = lecturerData['performanceMetric'] ?? 'N/A';
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 4.0),
